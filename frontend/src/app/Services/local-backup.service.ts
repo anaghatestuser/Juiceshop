@@ -66,6 +66,10 @@ export class LocalBackupService {
       const backup: Backup = JSON.parse(backupData)
 
       if (backup.version === this.VERSION) {
+        if (!this.isValidBackup(backup)) {
+          this.snackBarHelperService.open('Backup file is invalid or has been tampered with.', 'errorBar')
+          return
+        }
         this.restoreCookie('welcomebanner_status', backup.banners?.welcomeBannerStatus)
         this.restoreCookie('cookieconsent_status', backup.banners?.cookieConsentStatus)
         this.restoreCookie('language', backup.language)
@@ -104,5 +108,22 @@ export class LocalBackupService {
     } else {
       this.cookieService.remove(cookieName)
     }
+  }
+
+  private isValidBackup (backup: Backup): boolean {
+    return this.isValidContinueCode(backup.continueCode) &&
+      this.isValidContinueCode(backup.continueCodeFindIt) &&
+      this.isValidContinueCode(backup.continueCodeFixIt) &&
+      (backup.language === undefined || backup.language === null || typeof backup.language === 'string') &&
+      (backup.banners === undefined || backup.banners === null ||
+        (typeof backup.banners === 'object' &&
+          (backup.banners.welcomeBannerStatus === undefined || typeof backup.banners.welcomeBannerStatus === 'string') &&
+          (backup.banners.cookieConsentStatus === undefined || typeof backup.banners.cookieConsentStatus === 'string')))
+  }
+
+  private isValidContinueCode (continueCode: string | undefined | null): boolean {
+    // Continue codes are issued by the server as Hashids with an alphanumeric alphabet and a minimum length of 60 characters
+    return continueCode === undefined || continueCode === null ||
+      (typeof continueCode === 'string' && /^[a-zA-Z0-9]{60,}$/.test(continueCode))
   }
 }
