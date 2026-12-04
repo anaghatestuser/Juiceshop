@@ -6,9 +6,14 @@
 'use strict'
 
 module.exports = function (grunt) {
-  const os = grunt.option('os') || process.env.PCKG_OS_NAME || ''
-  const platform = grunt.option('platform') || process.env.PCKG_CPU_ARCH || ''
-  const node = grunt.option('node') || process.env.nodejs_version || process.env.PCKG_NODE_VERSION || ''
+  // Values may be supplied via CLI options or environment variables and are
+  // concatenated into file paths and package.json fields below. Strip any
+  // character that is not safe for a file name (path separators, traversal
+  // sequences, etc.) so the values cannot escape the dist/ directory.
+  const sanitize = value => String(value).replace(/[^a-zA-Z0-9._-]+/g, '_')
+  const os = sanitize(grunt.option('os') || process.env.PCKG_OS_NAME || '')
+  const platform = sanitize(grunt.option('platform') || process.env.PCKG_CPU_ARCH || '')
+  const node = sanitize(grunt.option('node') || process.env.nodejs_version || process.env.PCKG_NODE_VERSION || '')
 
   grunt.initConfig({
     pkg: grunt.file.readJSON('package.json'),
