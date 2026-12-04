@@ -1,8 +1,9 @@
 describe('/metrics/', () => {
   describe('challenge "exposedMetrics"', () => {
-    it('Challenge is solved on accessing the /metrics route', () => {
-      cy.request('/metrics')
-      cy.expectChallengeSolved({ challenge: 'Exposed Metrics' })
+    it('Accessing the /metrics route without authentication is refused', () => {
+      cy.request({ url: '/metrics', failOnStatusCode: false })
+        .its('status')
+        .should('eq', 403)
     })
   })
 })
