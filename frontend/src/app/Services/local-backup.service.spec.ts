@@ -69,11 +69,34 @@ describe('LocalBackupService', () => {
         expect(saveFileSpy).toHaveBeenCalledWith(blob, `owasp_juice_shop-${new Date().toISOString().split('T')[0]}.json`)
     })
 
-    it('should restore language from backup file', async () => {
+    it('should restore language from backup file only after applying changes', async () => {
         const service = TestBed.inject(LocalBackupService)
+        let applyChanges: () => void = () => {}
+        snackBar.open.mockReturnValue({
+            onAction: () => ({ subscribe: (callback: () => void) => { applyChanges = callback } })
+        })
+        challengeService.restoreProgress.mockReturnValue(throwError('Error'))
+        console.log = vi.fn()
         cookieService.put('language', 'de')
-        await firstValueFrom(service.restore(new File(['{ "version": 1, "language": "cn" }'], 'test.json')))
+        await firstValueFrom(service.restore(new File(['{ "version": 1, "language": "cn", "continueCode": "abc" }'], 'test.json')))
+        expect(cookieService.get('language')).toBe('de')
+        expect(snackBar.open).toHaveBeenCalled()
+        expect(challengeService.restoreProgress).not.toHaveBeenCalled()
+        applyChanges()
         expect(cookieService.get('language')).toBe('cn')
+        expect(challengeService.restoreProgress).toHaveBeenCalledWith('abc')
+    })
+
+    it('should not restore anything from backup file when changes are not applied', async () => {
+        const service = TestBed.inject(LocalBackupService)
+        snackBar.open.mockReturnValue({
+            onAction: () => ({ subscribe: () => {} })
+        })
+        cookieService.put('language', 'de')
+        cookieService.put('continueCode', 'own-code')
+        await firstValueFrom(service.restore(new File(['{ "version": 1, "language": "cn", "continueCode": "ATTACKER_CODE" }'], 'evil.json')))
+        expect(cookieService.get('language')).toBe('de')
+        expect(cookieService.get('continueCode')).toBe('own-code')
         expect(snackBar.open).toHaveBeenCalled()
     })
 

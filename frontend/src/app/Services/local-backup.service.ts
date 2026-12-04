@@ -66,18 +66,18 @@ export class LocalBackupService {
       const backup: Backup = JSON.parse(backupData)
 
       if (backup.version === this.VERSION) {
-        this.restoreCookie('welcomebanner_status', backup.banners?.welcomeBannerStatus)
-        this.restoreCookie('cookieconsent_status', backup.banners?.cookieConsentStatus)
-        this.restoreCookie('language', backup.language)
-        this.restoreCookie('continueCodeFindIt', backup.continueCodeFindIt)
-        this.restoreCookie('continueCodeFixIt', backup.continueCodeFixIt)
-        this.restoreCookie('continueCode', backup.continueCode)
-
-        const snackBarRef = this.snackBar.open('Backup has been restored from ' + backupFile.name, 'Apply changes now', {
+        const snackBarRef = this.snackBar.open('Apply backup from ' + backupFile.name + '?', 'Apply changes now', {
           duration: 10000,
           panelClass: ['mat-body']
         })
         snackBarRef.onAction().subscribe(() => {
+          this.restoreCookie('welcomebanner_status', backup.banners?.welcomeBannerStatus)
+          this.restoreCookie('cookieconsent_status', backup.banners?.cookieConsentStatus)
+          this.restoreCookie('language', backup.language)
+          this.restoreCookie('continueCodeFindIt', backup.continueCodeFindIt)
+          this.restoreCookie('continueCodeFixIt', backup.continueCodeFixIt)
+          this.restoreCookie('continueCode', backup.continueCode)
+
           const hackingProgress = backup.continueCode ? this.challengeService.restoreProgress(encodeURIComponent(backup.continueCode)) : of(true)
           const findItProgress = backup.continueCodeFindIt ? this.challengeService.restoreProgressFindIt(encodeURIComponent(backup.continueCodeFindIt)) : of(true)
           const fixItProgress = backup.continueCodeFixIt ? this.challengeService.restoreProgressFixIt(encodeURIComponent(backup.continueCodeFixIt)) : of(true)
